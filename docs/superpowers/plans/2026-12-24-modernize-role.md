@@ -86,7 +86,7 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
     version) and the three default packages unpinned; `passenger_nginx_passenger_config` with the
     three defaults plus `passenger_friendly_error_pages off;`; `passenger_nginx_custom_directories`
     with `/srv/private` (no mode) and `/srv/shared` (mode `0750`), both `root`:`root`; both lists
-    hold a nested list
+    and `passenger_nginx_apt_https` hold a nested list
   - `tasks`: one task that always changes and notifies `restart_nginx`; then a block that includes
     the role's `package` tasks with `passenger_nginx_apt_pkgs` set to `nginx-doc` at version `0`,
     whose `rescue` keeps the failure message
@@ -150,7 +150,7 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
 
 - [x] **Step 2: `tasks/package.yml`,** in this order:
   1. `apt`: `passenger_nginx_apt_https`, present, cache at most 3600 seconds old,
-     `fail_on_autoremove: true`
+     `fail_on_autoremove: true`; one name or a list, nested or not, as `with_items` took it
   2. `deb822_repository`: `name: passenger`, `types: deb`, the three repository variables,
      `signed_by: "{{ passenger_nginx_apt_key_url }}"`, `install_python_debian: true`
   3. `apt`: refresh the package lists, `changed_when: false` (decision 3 in the spec)
@@ -207,9 +207,9 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   | the pinned-packages task | snapshot | `nginx-doc` installed |
   | the version in the pinned list | snapshot | version `0` refused |
   | the refresh of the package lists, removed or limited to once an hour | snapshot | `apt-cache policy` |
-  | `flatten` on the packages, and on the custom directories | snapshot | `tests/settings.yml` |
+  | `flatten` on the packages, the prerequisites and the custom directories | snapshot | `tests/settings.yml` |
 
-  Result: all 21 were caught where the table says. Three needed a second try. The first logrotate
+  Result: all 22 were caught where the table says. Three needed a second try. The first logrotate
   check missed the misspelling, because logrotate reports it as a warning and exits 0; it is
   tightened. The first `0755` and the first once-an-hour attempt were themselves invalid.
 

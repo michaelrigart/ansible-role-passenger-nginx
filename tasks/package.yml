@@ -1,7 +1,7 @@
 ---
 - name: Install the packages needed to add the repository
   ansible.builtin.apt:
-    name: '{{ passenger_nginx_apt_https }}'
+    name: '{{ [passenger_nginx_apt_https] | flatten(levels=2) }}'
     state: present
     fail_on_autoremove: true
     update_cache: true

@@ -4,6 +4,8 @@
   become: true
   vars:
     passenger_nginx_service_state: stopped
+    passenger_nginx_apt_https:
+      - - ca-certificates
     passenger_nginx_apt_pkgs:
       - - name: nginx-extras
         - name: passenger
