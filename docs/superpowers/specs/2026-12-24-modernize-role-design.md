@@ -67,15 +67,19 @@ app on both systems under systemd.
 1. Install `passenger_nginx_apt_https`.
 2. Add the repository with `deb822_repository`, which also stores the signing key and limits it to
    this repository. `install_python_debian: true` covers the library the module needs.
-3. Install the packages in at most two transactions, pinned ones (`version` set) and the rest, not
-   one per package. With `latest`, apt then fails visibly when Phusion is behind, where upgrading
-   `nginx-extras` alone could remove the module.
-4. Refresh the apt cache when the repository changed, and otherwise when it is over an hour old.
+3. Refresh the apt cache: always when the repository changed, otherwise when it is over an hour old.
+4. Install the packages in at most two transactions, pinned ones (`version` set) and the rest, both
+   with `fail_on_autoremove` (apt's `--no-remove`). When Phusion is behind and the state is
+   `latest`, the run then fails with apt's message; without it, apt could remove the module to
+   upgrade Nginx.
 
 **Configuration (`tasks/configuration.yml`).** The role keeps writing `nginx.conf` and
 `passenger.conf` where it does now. It deletes `conf.d/mod-http-passenger.conf` under
 `passenger_nginx_path`. That file is a dpkg conffile, and a reinstall in both containers did not
 bring it back. Logrotate keeps its content: both of its commands still exist.
+
+**Service.** The restart handler runs only when `passenger_nginx_service_state` is `started`. Today
+it starts Nginx again at the end of a run that asked for `stopped`.
 
 **Everything else.** `import_tasks` with the same `package`, `configuration` and `service` tags,
 full module names, `loop`, quoted modes, `ansible_facts`, and valid Galaxy metadata.
@@ -96,8 +100,10 @@ The README carries this list.
 | `passenger_nginx_pkg_state` | `installed` | `present` | value was removed |
 | `passenger_nginx_pkg_version` | documented, read by nothing | removed | set `version` per package, as now |
 | `ssl_protocols` | TLS 1.0 to 1.2 | TLS 1.2 and 1.3 | OpenSSL 3 refuses the old two by default |
-| `passenger_nginx_custom_directories` | no mode | optional `mode`, default `0755` | lint; same result on a new directory |
-| Handler | `restart_nginx` | `Restart nginx`, still answers to `restart_nginx` | lint |
+| `passenger_nginx_custom_directories` | no mode | optional `mode`; without it permissions stay as they are | lint |
+| Package installation | may remove other packages | fails instead | protects the module from an Nginx upgrade |
+| Handler name | `restart_nginx` | `Restart nginx`, still answers to `restart_nginx` | lint |
+| `passenger_nginx_service_state: stopped` | Nginx ends up running | Nginx stays stopped | bug: the setting did not work |
 | Supported | any | Ubuntu 24.04, Debian 13, ansible-core 2.21 | what CI tests |
 
 The README also explains two things:
@@ -125,9 +131,12 @@ commit id, Python packages in `tests/requirements.txt`.
   4. Run `tests/verify.yml`: `nginx -t`; the service is active and enabled; a small Rack app
      answers 200 with `X-Powered-By: Phusion Passenger`; `logrotate -d` accepts the role's file;
      `passenger-config reopen-logs` succeeds.
+  5. Run the role with the service state `stopped` and one changed setting. Nginx must end stopped.
 
 The same commands run on hercules before the PR. Each check must be seen failing once: for example,
 without the module package, without the `modules-enabled` line, and with the package file kept.
+The refusal to remove packages is checked once by hand on Debian 13, which still offers an older
+Nginx build that the module does not accept.
 
 ## Alternatives rejected
 
