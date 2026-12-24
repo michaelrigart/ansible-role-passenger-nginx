@@ -149,7 +149,8 @@ or without the protection, so that build shows nothing.)
   of the owner's playbooks sets.
 - **Upgrade old servers in place.** Extra cleanup tasks and a third test, for servers nobody named.
 - **Molecule, or the `community.docker` connection.** One more dependency for what SSH does.
-- **Ansible inside the test container.** ansible-core 2.21 needs Python 3.13; Ubuntu 24.04 has 3.12.
+- **Ansible inside the test container.** The role is used over SSH, and Ansible's own packages on the
+  server could hide one that the role forgets.
 
 ## Risks
 
