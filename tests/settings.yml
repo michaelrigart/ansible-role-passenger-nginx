@@ -72,11 +72,10 @@
         path: /srv/shared
       register: shared
 
-    - name: Read whether Nginx is active
-      ansible.builtin.command: systemctl is-active nginx
-      register: active
-      changed_when: false
-      failed_when: false
+    - name: Read the Nginx service
+      ansible.builtin.systemd_service:
+        name: nginx
+      register: nginx
 
     - name: Check the result
       ansible.builtin.assert:
@@ -87,4 +86,4 @@
           - "'no available installation candidate for nginx-doc=0' in refusal | default('')"
           - private.stat.mode == '0700'
           - shared.stat.mode == '0750'
-          - active.stdout == 'inactive'
+          - nginx.status.ActiveState == 'inactive'

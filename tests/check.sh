@@ -15,19 +15,15 @@ trap 'rm -f "$log"' EXIT
 
 play() {
   echo "== $1"
-  ansible-playbook "${target[@]}" "$tests/$1" 2>&1 | tee "$log"
-  if grep -qE '\[(DEPRECATION WARNING|DEPRECATED)\]' "$log"; then
-    echo "$1 printed a deprecation warning" >&2
-    return 1
-  fi
+  "$tests/strict.sh" ansible-playbook "${target[@]}" "$tests/$1"
 }
 
 ansible all "${target[@]}" -m ansible.builtin.wait_for_connection -a timeout=60
 
 play test.yml
 
-play test.yml
-if ! grep -qE 'changed=0 ' "$log"; then
+play test.yml | tee "$log"
+if ! grep -q 'changed=0 ' "$log"; then
   echo 'The second run changed something' >&2
   exit 1
 fi

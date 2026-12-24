@@ -2,27 +2,21 @@
 - name: Verify Nginx and Passenger
   hosts: all
   become: true
-  tasks:
+  pre_tasks:
     - name: Test the Nginx configuration
       ansible.builtin.command: nginx -t
       changed_when: false
 
-    - name: Read whether Nginx is active
-      ansible.builtin.command: systemctl is-active nginx
-      register: active
-      changed_when: false
-      failed_when: active.stdout != 'active'
+    - name: Read the Nginx service
+      ansible.builtin.systemd_service:
+        name: nginx
+      register: nginx
 
-    - name: Read whether Nginx is enabled
-      ansible.builtin.command: systemctl is-enabled nginx
-      register: enabled
-      changed_when: false
-      failed_when: enabled.stdout != 'enabled'
-
-    - name: Install Rack
-      ansible.builtin.apt:
-        name: ruby-rack
-        state: present
+    - name: Check that Nginx is active and enabled
+      ansible.builtin.assert:
+        that:
+          - nginx.status.ActiveState == 'active'
+          - nginx.status.UnitFileState == 'enabled'
 
     - name: Create the application directory
       ansible.builtin.file:
@@ -48,11 +42,13 @@
         dest: /etc/nginx/sites-enabled/app
         mode: '0644'
 
-    - name: Restart Nginx with the site
-      ansible.builtin.service:
-        name: nginx
-        state: restarted
-
+    - name: Delete the Passenger settings so that the role writes them and restarts Nginx
+      ansible.builtin.file:
+        path: /etc/nginx/passenger.conf
+        state: absent
+  roles:
+    - role: "{{ playbook_dir | dirname }}"
+  post_tasks:
     - name: Request the application
       ansible.builtin.uri:
         url: http://127.0.0.1:8080/
@@ -62,6 +58,11 @@
         response.status != 200
         or response.content != 'hello from passenger'
         or 'Phusion Passenger' not in response.x_powered_by | default('')
+
+    - name: Install logrotate
+      ansible.builtin.apt:
+        name: logrotate
+        state: present
 
     - name: Test the logrotate configuration
       ansible.builtin.command: logrotate -d /etc/logrotate.d/nginx
