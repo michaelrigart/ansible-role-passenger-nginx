@@ -1,7 +1,7 @@
 # Modernize the passenger-nginx role
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24, in the line's pane: "I follow your recommendations"
 **Size:** about 250 lines of non-test code, one increment. Basis: 6 role files of 5 to 90 lines, all
 touched (about 130 lines), a new workflow (about 70), lint and package pins (about 10), slack 40.
 
