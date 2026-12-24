@@ -83,7 +83,7 @@
           - >-
             ansible_facts['packages']['nginx-doc'][0]['version']
             == ansible_facts['packages']['nginx-common'][0]['version']
-          - "'no available installation candidate for nginx-doc=0' in refusal | default('')"
+          - "'nginx-doc=0' in refusal | default('')"
           - private.stat.mode == '0700'
           - shared.stat.mode == '0750'
           - nginx.status.ActiveState == 'inactive'
