@@ -190,10 +190,13 @@ or without the protection, so that build shows nothing.)
    - What came up: the design refreshes them only when the repository changed in the same run, or
      when they are over an hour old. If a first run stops between adding the repository and
      refreshing (an outage at Phusion, a firewall), a second run within the hour finds the repository
-     unchanged and the lists recent, skips the refresh, and fails with `No package matching
-     'libnginx-mod-http-passenger' is available`. The old module did not have this problem: it
+     unchanged and the lists recent, skips the refresh, and fails with
+     `No package matching 'libnginx-mod-http-passenger' is available`. The old module did not have this problem: it
      refreshed by itself and undid the change on failure.
    - Options: refresh on every run; keep the rule and undo the repository on failure; or leave it.
    - Taken: one refresh task between adding the repository and installing, which never reports a
-     change. This replaces step 3 of the Packages design. The cost is one `apt-get update` per run.
-   - To reverse: give that task `cache_valid_time: 3600`.
+     change. This replaces step 3 of the Packages design. The cost is one `apt-get update` per run,
+     and a run fails when one of the server's package sources cannot be reached. The README's table
+     gets a row for it.
+   - To reverse: give that task `cache_valid_time`, 0 when the repository task changed and 3600
+     otherwise, and drop the README row.

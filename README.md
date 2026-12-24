@@ -66,6 +66,7 @@ What changed for Ubuntu 24.04 and Debian 13
 | `ssl_protocols` | TLS 1.0, 1.1 and 1.2 | TLS 1.2 and 1.3 |
 | `passenger_nginx_custom_directories` | | accepts `mode`; without it, permissions stay as they are |
 | Installing packages | could remove other packages | fails instead |
+| Package lists | refreshed when over an hour old | refreshed on every run, which fails when a package source cannot be reached |
 | `passenger_nginx_service_state: stopped` | Nginx ended up running | Nginx stays stopped |
 | Handler | `restart_nginx` | `Restart nginx`; `restart_nginx` still works |
 
