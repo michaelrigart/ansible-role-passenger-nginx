@@ -76,7 +76,8 @@ app on both systems under systemd.
 **Configuration (`tasks/configuration.yml`).** The role keeps writing `nginx.conf` and
 `passenger.conf` where it does now. It deletes `/etc/nginx/conf.d/mod-http-passenger.conf`, a fixed
 path because the package always puts it there, whatever `passenger_nginx_path` says. That file is a
-dpkg conffile, and a reinstall in both containers did not bring it back. Logrotate keeps its content: both of its commands still exist.
+dpkg conffile, and a reinstall in both containers did not bring it back. Logrotate keeps its
+content: both of its commands still exist.
 
 **Service.** The restart handler runs only when `passenger_nginx_service_state` is `started`. Today
 it starts Nginx again at the end of a run that asked for `stopped`.
@@ -156,3 +157,28 @@ Nginx build that the module does not accept.
 | The role passes in a container and fails on a real server | systemd and SSH in the test; not covered: a firewall, or another web server on port 80 |
 | Phusion rotates its key again | the install job fails when adding the repository or installing |
 | CI is amd64, hercules is arm64 | the install runs on both, locally and in CI |
+
+## Decisions made without you
+
+1. **`error_log` moves from `http` to `main` in the default `passenger_nginx_nginx_config`.**
+   - What came up: the install test failed at `passenger-config reopen-logs` with "Phusion
+     Passenger(R) was not configured with a log file". Passenger takes its log file from the
+     top-level `error_log`. The role sets it only in `http`, and on both systems Nginx is now built
+     with `--error-log-path=stderr`. Passenger therefore logs `no Phusion Passenger(R) log file
+     configured, discarding log output`, and its log, errors from starting an app included, is lost.
+   - Options: move the line to `main`, as the `nginx.conf` of both systems has it; or keep it in
+     `http` and add `passenger_log_file` to the Passenger settings.
+   - Taken: move it. It is one line, `http` inherits it, and Nginx's own errors land in the same
+     file as before. Tried in a container of both systems: `reopen-logs` then succeeds.
+   - The README's table gets a row for it. A playbook with its own `passenger_nginx_nginx_config`
+     needs the same change.
+   - To reverse: move the line back in `defaults/main.yml` and drop the README row. The install test
+     then fails.
+2. **"No deprecation warning" means Ansible's own.**
+   - What came up: ansible-core 2.21.7 itself makes Python print
+     `CryptographyDeprecationWarning: DSA is deprecated` on every command, also for an empty
+     playbook. Nothing in the role causes it or can fix it.
+   - Options: count only what Ansible reports (`[DEPRECATION WARNING]`, `[DEPRECATED]`); hide the
+     message; or pin an older `cryptography`, a dependency the mandate does not name.
+   - Taken: count only what Ansible reports, and leave the message visible.
+   - To reverse: add a `cryptography` pin to `tests/requirements.txt`.
