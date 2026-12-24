@@ -30,6 +30,10 @@ Role Variables
 | `passenger_nginx_custom_directories` | `/var/cache/nginx/tmp` | list of directories, each with `path`, `owner`, `group` and optionally `mode` |
 | `passenger_nginx_logrotate_config` | see `defaults/main.yml` | list of logrotate configurations, each with `name`, `logpath` and `options` |
 
+If you change `passenger_nginx_conf_path`, also change the `include` of `passenger.conf` in
+`passenger_nginx_nginx_config`. If you change `passenger_nginx_path`, the Nginx service must be set
+up to read `nginx.conf` there; the role does not do that.
+
 Example Playbook
 ----------------
 
@@ -47,6 +51,11 @@ Phusion builds the Passenger module for one exact version of the distribution's 
 Nginx security update, an installation can fail until Phusion has rebuilt the module, and an upgrade
 outside this role may remove the module. The role itself never removes a package: it fails instead.
 
+Each build of the module also needs one exact version of `passenger`. If you pin `passenger`, pin
+`libnginx-mod-http-passenger` to a build for that version too. Otherwise apt installs the newest
+module and upgrades `passenger` with it. `apt-cache show libnginx-mod-http-passenger` lists the
+builds and the version each one needs.
+
 What changed for Ubuntu 24.04 and Debian 13
 -------------------------------------------
 
@@ -61,6 +70,7 @@ What changed for Ubuntu 24.04 and Debian 13
 | `passenger_nginx_repo` | one `deb` line | replaced by `passenger_nginx_repo_uri`, `passenger_nginx_repo_suite` and `passenger_nginx_repo_components` |
 | `passenger_nginx_apt_key_url` | old key over HTTP | Phusion's 2025 key over HTTPS |
 | `passenger_nginx_apt_https` | also `apt-transport-https` | `ca-certificates` |
+| `python3-debian` | not used | installed by the role, because Ansible needs it to add the repository |
 | `passenger_nginx_pkg_state` | `installed` | `present`; Ansible no longer accepts `installed` |
 | `passenger_nginx_pkg_version` | had no effect | removed; set `version` per package |
 | `ssl_protocols` | TLS 1.0, 1.1 and 1.2 | TLS 1.2 and 1.3 |
