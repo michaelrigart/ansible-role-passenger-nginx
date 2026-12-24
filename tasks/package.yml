@@ -3,6 +3,7 @@
   ansible.builtin.apt:
     name: '{{ passenger_nginx_apt_https }}'
     state: present
+    fail_on_autoremove: true
     update_cache: true
     cache_valid_time: 3600
 

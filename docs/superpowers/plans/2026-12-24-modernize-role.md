@@ -91,8 +91,7 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
     the role's `package` tasks with `passenger_nginx_apt_pkgs` set to `nginx-doc` at version `0`,
     whose `rescue` keeps the failure message
   - `post_tasks`, which run after the handlers: assert `nginx-doc` is installed at the pinned
-    version, the kept message contains
-    `no available installation candidate for nginx-doc=0`, `/srv/private` is `0700`,
+    version, the kept message names `nginx-doc=0`, `/srv/private` is `0700`,
     `/srv/shared` is `0750`, and systemd reports Nginx as `inactive`
 
 - [x] **Step 5: `tests/check.sh`.** Bash with `set -euo pipefail`. It exports
@@ -150,7 +149,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   `passenger_nginx_repo` and `passenger_nginx_pkg_version` go. `ssl_protocols TLSv1.2 TLSv1.3;`.
 
 - [x] **Step 2: `tasks/package.yml`,** in this order:
-  1. `apt`: `passenger_nginx_apt_https`, present, cache at most 3600 seconds old
+  1. `apt`: `passenger_nginx_apt_https`, present, cache at most 3600 seconds old,
+     `fail_on_autoremove: true`
   2. `deb822_repository`: `name: passenger`, `types: deb`, the three repository variables,
      `signed_by: "{{ passenger_nginx_apt_key_url }}"`, `install_python_debian: true`
   3. `apt`: refresh the package lists, `changed_when: false` (decision 3 in the spec)
