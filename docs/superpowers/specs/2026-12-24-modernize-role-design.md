@@ -74,9 +74,9 @@ app on both systems under systemd.
    upgrade Nginx.
 
 **Configuration (`tasks/configuration.yml`).** The role keeps writing `nginx.conf` and
-`passenger.conf` where it does now. It deletes `conf.d/mod-http-passenger.conf` under
-`passenger_nginx_path`. That file is a dpkg conffile, and a reinstall in both containers did not
-bring it back. Logrotate keeps its content: both of its commands still exist.
+`passenger.conf` where it does now. It deletes `/etc/nginx/conf.d/mod-http-passenger.conf`, a fixed
+path because the package always puts it there, whatever `passenger_nginx_path` says. That file is a
+dpkg conffile, and a reinstall in both containers did not bring it back. Logrotate keeps its content: both of its commands still exist.
 
 **Service.** The restart handler runs only when `passenger_nginx_service_state` is `started`. Today
 it starts Nginx again at the end of a run that asked for `stopped`.
@@ -93,7 +93,7 @@ The README carries this list.
 | `passenger_nginx_apt_pkgs` | two packages | adds `libnginx-mod-http-passenger` | module moved |
 | `passenger_nginx_nginx_config`, `main` | no module include | adds `include /etc/nginx/modules-enabled/*.conf;` | module is not loaded without it; a playbook with its own `main` must add the line |
 | `passenger_nginx_passenger_config` | root and ruby | adds `passenger_instance_registry_dir /var/run/passenger-instreg;` | was in the deleted package file; `passenger-config` looks there |
-| `conf.d/mod-http-passenger.conf` | left alone | deleted | duplicate settings stop Nginx |
+| `/etc/nginx/conf.d/mod-http-passenger.conf` | left alone | deleted | duplicate settings stop Nginx |
 | `passenger_nginx_repo` | one `deb …` line | `passenger_nginx_repo_uri`, `_repo_suite`, `_repo_components` | the module for the one-line form is deprecated |
 | `passenger_nginx_apt_key_url` | old key over HTTP | Phusion's 2025 key over HTTPS | Phusion signs with this key now |
 | `passenger_nginx_apt_https` | two packages | `ca-certificates` | apt has HTTPS built in |
