@@ -54,7 +54,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   Image build argument `BASE` (`ubuntu:24.04` or `debian:13`). `tests/requirements.txt`.
 
 - [ ] **Step 1: Test image.** `tests/Dockerfile`: `ARG BASE`, then `FROM $BASE`. Install
-  `systemd systemd-sysv openssh-server python3` without recommends, enable `ssh`, create `/root/.ssh` with mode `0700`. `STOPSIGNAL SIGRTMIN+3`, `CMD ["/sbin/init"]`.
+  `systemd systemd-sysv openssh-server python3` without recommends, enable `ssh`, create
+  `/root/.ssh` with mode `0700`. `STOPSIGNAL SIGRTMIN+3`, `CMD ["/sbin/init"]`.
 
 - [ ] **Step 2: Inventory and playbook.** `tests/inventory` has one host, `target`, with
   `ansible_host=127.0.0.1 ansible_user=root ansible_python_interpreter=/usr/bin/python3`.
@@ -89,8 +90,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
     whose `rescue` keeps the failure message
   - `post_tasks`, which run after the handlers: assert `nginx-doc` is installed at the pinned
     version, the kept message contains
-    `no available installation candidate for nginx-doc=0`, `/srv/private` is `0700`, `/srv/shared` is `0750`, and
-    systemd reports Nginx as `inactive`
+    `no available installation candidate for nginx-doc=0`, `/srv/private` is `0700`,
+    `/srv/shared` is `0750`, and systemd reports Nginx as `inactive`
 
 - [ ] **Step 5: `tests/check.sh`.** Bash with `set -euo pipefail`. It exports
   `ANSIBLE_HOST_KEY_CHECKING=False`, `ANSIBLE_PIPELINING=True` and
@@ -208,17 +209,18 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   | the pinned-packages task | snapshot | `nginx-doc` installed |
   | the version in the pinned list | snapshot | version `0` refused |
 
-  Result: all 17 were caught where the table says. Two needed a second try: the first logrotate check
-  missed the misspelling, because logrotate reports it as a warning and exits 0, and was tightened.
+  Result: all 17 were caught where the table says. Two needed a second try. The first logrotate
+  check missed the misspelling, because logrotate reports it as a warning and exits 0; it is
+  tightened. The first `0755` attempt was invalid YAML.
 
 - [ ] **Step 7: Check the refusal to remove packages, by hand on Debian 13,** in containers from the
   snapshot:
   1. Build an empty package `conflict-test` 1.0 with `Conflicts: libnginx-mod-http-passenger`, in a
      local `file:` repository, add that source, run `apt-get update`, and check that
      `apt-cache policy conflict-test` shows 1.0. Run the role with it as the only package, once
-     unpinned with `passenger_nginx_pkg_state: latest` and once pinned to `1.0`, so each of the two install tasks
-     meets it. Both runs must fail with apt's message that removal is disabled, and the Passenger
-     module must still be installed.
+     unpinned with `passenger_nginx_pkg_state: latest` and once pinned to `1.0`, so each of the
+     two install tasks meets it. Both runs must fail with apt's message that removal is disabled,
+     and the Passenger module must still be installed.
   2. Do the same with `fail_on_autoremove` taken out of the role. Both runs must now remove the
      module.
 
