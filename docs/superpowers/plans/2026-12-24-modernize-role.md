@@ -205,7 +205,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
 - [ ] **Step 7: Check the refusal to remove packages, by hand on Debian 13,** in containers from the
   snapshot:
   1. Build an empty package `conflict-test` 1.0 with `Conflicts: libnginx-mod-http-passenger`, in a
-     local `file:` repository. Run the role with it as the only package, once unpinned with
+     local `file:` repository, add that source, run `apt-get update`, and check that
+     `apt-cache policy conflict-test` shows 1.0. Run the role with it as the only package, once unpinned with
      `passenger_nginx_pkg_state: latest` and once pinned to `1.0`, so each of the two install tasks
      meets it. Both runs must fail with apt's message that removal is disabled, and the Passenger
      module must still be installed.
