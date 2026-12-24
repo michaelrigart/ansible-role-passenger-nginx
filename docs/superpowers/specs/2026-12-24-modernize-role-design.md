@@ -135,7 +135,7 @@ commit id, Python packages in `tests/requirements.txt`.
      `passenger-config reopen-logs` succeeds.
   5. Run the role with the service state `stopped` and one changed setting. Nginx must end stopped.
 
-The same commands run on hercules before the PR. Each check must be seen failing once: for example,
+The same commands run on this Mac before the PR. Each check must be seen failing once: for example,
 without the module package, without the `modules-enabled` line, and with the package file kept.
 The refusal to remove packages is checked once by hand on Debian 13, with a test package that
 conflicts with the module. (Corrected during the build: apt refuses Debian's older Nginx build with
@@ -145,8 +145,8 @@ or without the protection, so that build shows nothing.)
 
 - **Let the package file hold the Passenger settings** and drop the role's `passenger.conf`. It
   ends `passenger_nginx_passenger_config`, and playbooks that include `passenger.conf` break.
-- **Keep `passenger_nginx_repo` and parse the line.** Parsing code for one variable that nothing in
-  `~/Code/Netronix` sets.
+- **Keep `passenger_nginx_repo` and parse the line.** Parsing code for one variable that none
+  of the owner's playbooks sets.
 - **Upgrade old servers in place.** Extra cleanup tasks and a third test, for servers nobody named.
 - **Molecule, or the `community.docker` connection.** One more dependency for what SSH does.
 - **Ansible inside the test container.** ansible-core 2.21 needs Python 3.13; Ubuntu 24.04 has 3.12.
@@ -158,7 +158,7 @@ or without the protection, so that build shows nothing.)
 | Phusion lags behind an Nginx update | the install job fails; the README explains it |
 | The role passes in a container and fails on a real server | systemd and SSH in the test; not covered: a firewall, or another web server on port 80 |
 | Phusion rotates its key again | the install job fails when adding the repository or installing |
-| CI is amd64, hercules is arm64 | the install runs on both, locally and in CI |
+| CI is amd64, this Mac is arm64 | the install runs on both, locally and in CI |
 
 ## Decisions made without you
 
@@ -185,7 +185,7 @@ or without the protection, so that build shows nothing.)
    - Taken: `tests/strict.sh` drops the lines with exactly this message from the output. It fails on
      `[DEPRECATION WARNING]`, `[DEPRECATED]` and any other Python `DeprecationWarning`. A Python
      warning filter does not work here: `ansible-lint` resets those.
-   - To reverse: delete that line from `tests/strict.sh`. CI then fails until ansible-core or
+   - To reverse: take the `sed` filter out of `tests/strict.sh`. CI then fails until ansible-core or
      `cryptography` changes.
 3. **The package lists are refreshed on every run, once, after the repository is added.**
    - What came up: the design refreshes them only when the repository changed in the same run, or when
