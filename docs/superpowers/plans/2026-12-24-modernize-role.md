@@ -72,7 +72,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   lacks, and asserts:
   - `GET http://127.0.0.1:8080/` gives 200, the text, and an `X-Powered-By` header that contains
     `Phusion Passenger`
-  - `logrotate -d /etc/logrotate.d/nginx` exits 0 and prints no line starting with `error:`
+  - `logrotate -d /etc/logrotate.d/nginx` exits 0 and prints no line starting with `error:` or with
+    `warning: /etc/logrotate.d/nginx:`, which is how it reports an unknown option
   - `passenger-config reopen-logs` exits 0
 
 - [ ] **Step 4: `tests/settings.yml`.** One play on `all` that covers the Review Focus:
@@ -207,6 +208,9 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   | the pinned-packages task | snapshot | `nginx-doc` installed |
   | the version in the pinned list | snapshot | version `0` refused |
 
+  Result: all 17 were caught where the table says. Two needed a second try: the first logrotate check
+  missed the misspelling, because logrotate reports it as a warning and exits 0, and was tightened.
+
 - [ ] **Step 7: Check the refusal to remove packages, by hand on Debian 13,** in containers from the
   snapshot:
   1. Build an empty package `conflict-test` 1.0 with `Conflicts: libnginx-mod-http-passenger`, in a
@@ -217,9 +221,9 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
      module must still be installed.
   2. Do the same with `fail_on_autoremove` taken out of the role. Both runs must now remove the
      module.
-  3. Ask apt for the older `nginx-extras` build that Debian still offers
-     (`apt-cache madison nginx-extras`) with `--simulate --allow-downgrades`, once without and once
-     with `--no-remove`. Without, apt lists the Passenger module for removal; with, it stops.
+
+  Result: with the protection both runs stopped with "Packages need to be removed but remove is
+  disabled" and the module stayed. Without it both runs removed the module.
 
 - [ ] **Step 8: Commit.** `Make the role work on Ubuntu 24.04 and Debian 13`
 

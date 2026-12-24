@@ -136,8 +136,9 @@ commit id, Python packages in `tests/requirements.txt`.
 
 The same commands run on hercules before the PR. Each check must be seen failing once: for example,
 without the module package, without the `modules-enabled` line, and with the package file kept.
-The refusal to remove packages is checked once by hand on Debian 13, which still offers an older
-Nginx build that the module does not accept.
+The refusal to remove packages is checked once by hand on Debian 13, with a test package that
+conflicts with the module. (Corrected during the build: apt refuses Debian's older Nginx build with
+or without the protection, so that build shows nothing.)
 
 ## Alternatives rejected
 
@@ -180,7 +181,8 @@ Nginx build that the module does not accept.
      playbook. Nothing in the role causes it. Left alone, done-when 2 cannot be met.
    - Options: silence exactly this message; ignore all warnings that are not Ansible's own; or pin
      an older `cryptography`, a dependency the mandate does not name.
-   - Taken: `tests/strict.sh` sets `PYTHONWARNINGS='ignore:DSA is deprecated'`, and fails on
-     `[DEPRECATION WARNING]`, `[DEPRECATED]` and any other Python `DeprecationWarning`.
+   - Taken: `tests/strict.sh` drops the lines with exactly this message from the output. It fails on
+     `[DEPRECATION WARNING]`, `[DEPRECATED]` and any other Python `DeprecationWarning`. A Python
+     warning filter does not work here: `ansible-lint` resets those.
    - To reverse: delete that line from `tests/strict.sh`. CI then fails until ansible-core or
      `cryptography` changes.
