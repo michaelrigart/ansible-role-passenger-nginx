@@ -31,8 +31,9 @@ Role Variables
 | `passenger_nginx_logrotate_config` | see `defaults/main.yml` | list of logrotate configurations, each with `name`, `logpath` and `options` |
 
 If you change `passenger_nginx_conf_path`, also change the `include` of `passenger.conf` in
-`passenger_nginx_nginx_config`. If you change `passenger_nginx_path`, the Nginx service must be set
-up to read `nginx.conf` there; the role does not do that.
+`passenger_nginx_nginx_config`, or remove it if you choose `/etc/nginx/conf.d`, which is already
+included. If you change `passenger_nginx_path`, the Nginx service must be set up to read
+`nginx.conf` there; the role does not do that.
 
 Example Playbook
 ----------------
