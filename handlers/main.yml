@@ -1,6 +1,7 @@
 ---
-
-- name: restart_nginx
-  service:
+- name: Restart nginx
+  ansible.builtin.service:
     name: nginx
     state: restarted
+  when: passenger_nginx_service_state == 'started'
+  listen: restart_nginx

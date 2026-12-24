@@ -1,38 +1,42 @@
 ---
-
-- name: Set nginx configuration file
-  template:
-    src: nginx.conf.j2
-    dest: '{{ passenger_nginx_path }}/nginx.conf'
-    owner: root
-    group: root
-    mode: 0644
-  notify: restart_nginx
-
-- name: Set passenger configuration file
-  template:
-    src: passenger.conf.j2
-    dest: '{{ passenger_nginx_conf_path }}/passenger.conf'
-    owner: root
-    group: root
-    mode: 0644
-  notify: restart_nginx
-
-- name: Configure logrotate
-  template:
-    src: logrotate.j2
-    dest: '/etc/logrotate.d/{{ item.name }}'
-    owner: root
-    group: root
-    mode: 0644
-  with_items: '{{ passenger_nginx_logrotate_config }}'
-  when: passenger_nginx_logrotate_config is defined
-
 - name: Create custom directories
-  file:
+  ansible.builtin.file:
     path: '{{ item.path }}'
     state: directory
     owner: '{{ item.owner }}'
     group: '{{ item.group }}'
-  with_items: '{{ passenger_nginx_custom_directories }}'
+    mode: '{{ item.mode | default(omit) }}'
+  loop: '{{ passenger_nginx_custom_directories | flatten(levels=1) }}'
 
+- name: Delete the Passenger settings the package installs
+  ansible.builtin.file:
+    path: /etc/nginx/conf.d/mod-http-passenger.conf
+    state: absent
+  notify: Restart nginx
+
+- name: Set nginx configuration file
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: '{{ passenger_nginx_path }}/nginx.conf'
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart nginx
+
+- name: Set passenger configuration file
+  ansible.builtin.template:
+    src: passenger.conf.j2
+    dest: '{{ passenger_nginx_conf_path }}/passenger.conf'
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart nginx
+
+- name: Configure logrotate
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: '/etc/logrotate.d/{{ item.name }}'
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ passenger_nginx_logrotate_config | flatten(levels=1) }}'

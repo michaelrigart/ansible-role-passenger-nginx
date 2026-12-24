@@ -1,0 +1,91 @@
+---
+- name: Apply the role with other settings
+  hosts: all
+  become: true
+  vars:
+    passenger_nginx_service_state: stopped
+    passenger_nginx_apt_https:
+      - - ca-certificates
+    passenger_nginx_apt_pkgs:
+      - - name: nginx-extras
+        - name: passenger
+        - name: libnginx-mod-http-passenger
+      - name: nginx-doc
+        version: "{{ ansible_facts['packages']['nginx-common'][0]['version'] }}"
+    passenger_nginx_passenger_config:
+      - 'passenger_root /usr/lib/ruby/vendor_ruby/phusion_passenger/locations.ini;'
+      - 'passenger_ruby /usr/bin/passenger_free_ruby;'
+      - 'passenger_instance_registry_dir /var/run/passenger-instreg;'
+      - 'passenger_friendly_error_pages off;'
+    passenger_nginx_custom_directories:
+      - - path: /srv/private
+          owner: root
+          group: root
+      - path: /srv/shared
+        owner: root
+        group: root
+        mode: '0750'
+  pre_tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that the pinned package is not installed yet
+      ansible.builtin.assert:
+        that: "'nginx-doc' not in ansible_facts['packages']"
+
+    - name: Create a private directory
+      ansible.builtin.file:
+        path: /srv/private
+        state: directory
+        mode: '0700'
+  roles:
+    - role: "{{ playbook_dir | dirname }}"
+  tasks:
+    - name: Notify the handler by its old name
+      ansible.builtin.command: 'true'
+      changed_when: true
+      notify: restart_nginx
+
+    - name: Install a version that does not exist
+      block:
+        - name: Include the package tasks
+          ansible.builtin.include_role:
+            name: "{{ playbook_dir | dirname }}"
+            tasks_from: package
+          vars:
+            passenger_nginx_apt_pkgs:
+              - name: nginx-doc
+                version: '0'
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            refusal: "{{ ansible_failed_result.msg }}"
+  post_tasks:
+    - name: Read the installed packages again
+      ansible.builtin.package_facts:
+
+    - name: Read the private directory
+      ansible.builtin.stat:
+        path: /srv/private
+      register: private
+
+    - name: Read the shared directory
+      ansible.builtin.stat:
+        path: /srv/shared
+      register: shared
+
+    - name: Read the Nginx service
+      ansible.builtin.systemd_service:
+        name: nginx
+      register: nginx
+
+    - name: Check the result
+      ansible.builtin.assert:
+        that:
+          - >-
+            ansible_facts['packages']['nginx-doc'][0]['version']
+            == ansible_facts['packages']['nginx-common'][0]['version']
+          - "'nginx-doc=0' in refusal | default('')"
+          - private.stat.mode == '0700'
+          - shared.stat.mode == '0750'
+          - nginx.status.ActiveState == 'inactive'

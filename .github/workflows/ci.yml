@@ -1,0 +1,57 @@
+---
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install Ansible
+        run: pip install -r tests/requirements.txt
+      - name: Check the syntax
+        run: tests/strict.sh ansible-playbook -i tests/inventory tests/test.yml --syntax-check
+      - name: Lint
+        run: tests/strict.sh ansible-lint
+
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        base:
+          - ubuntu:24.04
+          - debian:13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install Ansible
+        run: pip install -r tests/requirements.txt
+      - name: Start a server
+        env:
+          BASE: ${{ matrix.base }}
+        run: |
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/key"
+          docker build --build-arg "BASE=$BASE" -t server tests
+          docker run -d --name server --cgroupns=private --security-opt writable-cgroups=true \
+            --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 127.0.0.1:2222:22 server
+          docker cp "$RUNNER_TEMP/key.pub" server:/root/.ssh/authorized_keys
+          docker exec server chown root:root /root/.ssh/authorized_keys
+      - name: Install and verify
+        run: tests/check.sh 2222 "$RUNNER_TEMP/key"

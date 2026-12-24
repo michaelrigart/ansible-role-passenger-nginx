@@ -1,0 +1,97 @@
+---
+- name: Verify Nginx and Passenger
+  hosts: all
+  become: true
+  pre_tasks:
+    - name: Test the Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Read the Nginx service
+      ansible.builtin.systemd_service:
+        name: nginx
+      register: nginx
+
+    - name: Check that Nginx is active and enabled
+      ansible.builtin.assert:
+        that:
+          - nginx.status.ActiveState == 'active'
+          - nginx.status.UnitFileState == 'enabled'
+
+    - name: Create the application directory
+      ansible.builtin.file:
+        path: /srv/app/public
+        state: directory
+        mode: '0755'
+
+    - name: Create the application
+      ansible.builtin.copy:
+        content: |
+          run ->(env) { [200, { "content-type" => "text/plain" }, ["hello from passenger"]] }
+        dest: /srv/app/config.ru
+        mode: '0644'
+
+    - name: Create the site
+      ansible.builtin.copy:
+        content: |
+          server {
+            listen 8080;
+            root /srv/app/public;
+            passenger_enabled on;
+          }
+        dest: /etc/nginx/sites-enabled/app
+        mode: '0644'
+
+    - name: Delete the Passenger settings so that the role writes them and restarts Nginx
+      ansible.builtin.file:
+        path: /etc/nginx/passenger.conf
+        state: absent
+
+    - name: Find the package lists of the Passenger repository
+      ansible.builtin.find:
+        paths: /var/lib/apt/lists
+        patterns: oss-binaries.phusionpassenger.com*
+      register: lists
+
+    - name: Delete them, as if an earlier run stopped before it refreshed them
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: absent
+      loop: '{{ lists.files }}'
+      loop_control:
+        label: '{{ item.path }}'
+  roles:
+    - role: "{{ playbook_dir | dirname }}"
+  post_tasks:
+    - name: Check that apt knows the Passenger repository again
+      ansible.builtin.command: apt-cache policy passenger
+      register: policy
+      changed_when: false
+      failed_when: "'oss-binaries.phusionpassenger.com' not in policy.stdout"
+
+    - name: Request the application
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/
+        return_content: true
+      register: response
+      failed_when: >-
+        response.status != 200
+        or response.content != 'hello from passenger'
+        or 'Phusion Passenger' not in response.x_powered_by | default('')
+
+    - name: Install logrotate
+      ansible.builtin.apt:
+        name: logrotate
+        state: present
+
+    - name: Test the logrotate configuration
+      ansible.builtin.command: logrotate -d /etc/logrotate.d/nginx
+      register: logrotate
+      changed_when: false
+      failed_when: >-
+        logrotate.rc != 0
+        or logrotate.stderr_lines | select('match', 'error:|warning: /etc/logrotate.d/nginx:') | list | length > 0
+
+    - name: Reopen the Passenger logs
+      ansible.builtin.command: passenger-config reopen-logs
+      changed_when: false

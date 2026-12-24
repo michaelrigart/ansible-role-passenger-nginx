@@ -3,7 +3,7 @@
 {% endfor %}
 
 
-{% for section, options in passenger_nginx_nginx_config.iteritems() if not section == 'main' %}
+{% for section, options in passenger_nginx_nginx_config.items() if not section == 'main' %}
 {{ section }} {
 {% for param in options %}
   {{ param }}
