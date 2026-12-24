@@ -70,7 +70,7 @@
       changed_when: false
       failed_when: >-
         logrotate.rc != 0
-        or logrotate.stderr_lines | select('match', 'error:') | list | length > 0
+        or logrotate.stderr_lines | select('match', 'error:|warning: /etc/logrotate.d/nginx:') | list | length > 0
 
     - name: Reopen the Passenger logs
       ansible.builtin.command: passenger-config reopen-logs
