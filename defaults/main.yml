@@ -1,24 +1,27 @@
 ---
-
-passenger_nginx_apt_key_url: 'http://keyserver.ubuntu.com/pks/lookup?op=get&fingerprint=on&search=0xAC40B2F7'
-passenger_nginx_repo: 'deb https://oss-binaries.phusionpassenger.com/apt/passenger {{ ansible_lsb.codename }} main'
+passenger_nginx_apt_key_url: https://oss-binaries.phusionpassenger.com/auto-software-signing-gpg-key-2025.txt
+passenger_nginx_repo_uri: https://oss-binaries.phusionpassenger.com/apt/passenger
+passenger_nginx_repo_suite: "{{ ansible_facts['distribution_release'] }}"
+passenger_nginx_repo_components:
+  - main
 passenger_nginx_apt_https:
-  - apt-transport-https
   - ca-certificates
 passenger_nginx_apt_pkgs:
   - name: nginx-extras
   - name: passenger
-passenger_nginx_pkg_version:
+  - name: libnginx-mod-http-passenger
 passenger_nginx_path: /etc/nginx
 passenger_nginx_conf_path: /etc/nginx
-passenger_nginx_pkg_state: installed
+passenger_nginx_pkg_state: present
 passenger_nginx_service_state: started
-passenger_nginx_service_enabled: yes
+passenger_nginx_service_enabled: true
 passenger_nginx_nginx_config:
   main:
     - 'user www-data;'
     - 'worker_processes auto;'
     - 'pid /run/nginx.pid;'
+    - 'error_log /var/log/nginx/error.log;'
+    - 'include /etc/nginx/modules-enabled/*.conf;'
   events:
     - 'worker_connections 768;'
     - 'multi_accept on;'
@@ -36,11 +39,10 @@ passenger_nginx_nginx_config:
     - 'include /etc/nginx/mime.types;'
     - 'default_type application/octet-stream;'
     - ''
-    - 'ssl_protocols TLSv1 TLSv1.1 TLSv1.2; # Dropping SSLv3, ref: POODLE'
+    - 'ssl_protocols TLSv1.2 TLSv1.3;'
     - 'ssl_prefer_server_ciphers on;'
     - ''
     - 'access_log /var/log/nginx/access.log;'
-    - 'error_log /var/log/nginx/error.log;'
     - ''
     - 'gzip on;'
     - 'gzip_disable "msie6";'
@@ -59,6 +61,7 @@ passenger_nginx_nginx_config:
 passenger_nginx_passenger_config:
   - 'passenger_root /usr/lib/ruby/vendor_ruby/phusion_passenger/locations.ini;'
   - 'passenger_ruby /usr/bin/passenger_free_ruby;'
+  - 'passenger_instance_registry_dir /var/run/passenger-instreg;'
 passenger_nginx_custom_directories:
   - path: '/var/cache/nginx/tmp'
     owner: 'www-data'

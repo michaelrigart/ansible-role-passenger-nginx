@@ -1,39 +1,42 @@
 ---
-
-- name: Add key for passenger
-  apt_key:
-    url: '{{ passenger_nginx_apt_key_url }}'
+- name: Install the packages needed to add the repository
+  ansible.builtin.apt:
+    name: '{{ passenger_nginx_apt_https }}'
     state: present
-
-- name: APT via HTTPS
-  apt:
-    pkg: '{{ item }}'
-    state: present
-    update_cache: yes
+    update_cache: true
     cache_valid_time: 3600
-  with_items: '{{ passenger_nginx_apt_https }}'
 
-- name: Add passenger repo
-  apt_repository:
-    repo: '{{ passenger_nginx_repo }}'
+- name: Add the Passenger repository
+  ansible.builtin.deb822_repository:
+    name: passenger
+    types: deb
+    uris: '{{ passenger_nginx_repo_uri }}'
+    suites: '{{ passenger_nginx_repo_suite }}'
+    components: '{{ passenger_nginx_repo_components }}'
+    signed_by: '{{ passenger_nginx_apt_key_url }}'
+    install_python_debian: true
+  register: passenger_nginx_repository
+
+- name: Install the packages with a pinned version
+  ansible.builtin.apt:
+    name: "{{ pinned | map(attribute='name') | zip(pinned | map(attribute='version')) | map('join', '=') | list }}"
     state: present
+    fail_on_autoremove: true
+    update_cache: true
+    cache_valid_time: '{{ 0 if passenger_nginx_repository is changed else 3600 }}'
+  vars:
+    pinned: "{{ passenger_nginx_apt_pkgs | selectattr('version', 'defined') | list }}"
+  when: pinned | length > 0
+  notify: Restart nginx
 
-- name: Install specific passenger-nginx packages
-  apt:
-    pkg: '{{ item.name }}={{ item.version }}'
-    state: installed
-    update_cache: yes
-    cache_valid_time: 3600
-  with_items: '{{ passenger_nginx_apt_pkgs }}'
-  when: item.version is defined
-  notify: restart_nginx
-
-- name: Install current/latest passenger-nginx packages
-  apt:
-    pkg: '{{ item.name }}'
+- name: Install the other packages
+  ansible.builtin.apt:
+    name: "{{ unpinned | map(attribute='name') | list }}"
     state: '{{ passenger_nginx_pkg_state }}'
-    update_cache: yes
-    cache_valid_time: 3600
-  with_items: '{{ passenger_nginx_apt_pkgs }}'
-  when: item.version is not defined
-  notify: restart_nginx
+    fail_on_autoremove: true
+    update_cache: true
+    cache_valid_time: '{{ 0 if passenger_nginx_repository is changed else 3600 }}'
+  vars:
+    unpinned: "{{ passenger_nginx_apt_pkgs | selectattr('version', 'undefined') | list }}"
+  when: unpinned | length > 0
+  notify: Restart nginx

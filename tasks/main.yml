@@ -1,13 +1,14 @@
 ---
-
-- include: package.yml
+- name: Install the packages
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- include: configuration.yml
+- name: Configure Nginx and Passenger
+  ansible.builtin.import_tasks: configuration.yml
   tags: configuration
 
-- name: start/stop nginx service
-  service:
+- name: Set the state of the Nginx service
+  ansible.builtin.service:
     name: nginx
     state: '{{ passenger_nginx_service_state }}'
     enabled: '{{ passenger_nginx_service_enabled }}'
