@@ -5,9 +5,9 @@
   vars:
     passenger_nginx_service_state: stopped
     passenger_nginx_apt_pkgs:
-      - name: nginx-extras
-      - name: passenger
-      - name: libnginx-mod-http-passenger
+      - - name: nginx-extras
+        - name: passenger
+        - name: libnginx-mod-http-passenger
       - name: nginx-doc
         version: "{{ ansible_facts['packages']['nginx-common'][0]['version'] }}"
     passenger_nginx_passenger_config:
@@ -16,9 +16,9 @@
       - 'passenger_instance_registry_dir /var/run/passenger-instreg;'
       - 'passenger_friendly_error_pages off;'
     passenger_nginx_custom_directories:
-      - path: /srv/private
-        owner: root
-        group: root
+      - - path: /srv/private
+          owner: root
+          group: root
       - path: /srv/shared
         owner: root
         group: root

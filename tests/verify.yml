@@ -46,9 +46,29 @@
       ansible.builtin.file:
         path: /etc/nginx/passenger.conf
         state: absent
+
+    - name: Find the package lists of the Passenger repository
+      ansible.builtin.find:
+        paths: /var/lib/apt/lists
+        patterns: oss-binaries.phusionpassenger.com*
+      register: lists
+
+    - name: Delete them, as if an earlier run stopped before it refreshed them
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: absent
+      loop: '{{ lists.files }}'
+      loop_control:
+        label: '{{ item.path }}'
   roles:
     - role: "{{ playbook_dir | dirname }}"
   post_tasks:
+    - name: Check that apt knows the Passenger repository again
+      ansible.builtin.command: apt-cache policy passenger
+      register: policy
+      changed_when: false
+      failed_when: "'oss-binaries.phusionpassenger.com' not in policy.stdout"
+
     - name: Request the application
       ansible.builtin.uri:
         url: http://127.0.0.1:8080/

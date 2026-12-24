@@ -15,28 +15,30 @@
     components: '{{ passenger_nginx_repo_components }}'
     signed_by: '{{ passenger_nginx_apt_key_url }}'
     install_python_debian: true
-  register: passenger_nginx_repository
+
+- name: Refresh the package lists
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
 
 - name: Install the packages with a pinned version
   ansible.builtin.apt:
-    name: "{{ pinned | map(attribute='name') | zip(pinned | map(attribute='version')) | map('join', '=') | list }}"
+    name: >-
+      {{ passenger_nginx_pinned_pkgs | map(attribute='name')
+      | zip(passenger_nginx_pinned_pkgs | map(attribute='version')) | map('join', '=') | list }}
     state: present
     fail_on_autoremove: true
-    update_cache: true
-    cache_valid_time: '{{ 0 if passenger_nginx_repository is changed else 3600 }}'
   vars:
-    pinned: "{{ passenger_nginx_apt_pkgs | selectattr('version', 'defined') | list }}"
-  when: pinned | length > 0
+    passenger_nginx_pinned_pkgs: "{{ passenger_nginx_apt_pkgs | flatten(levels=1) | selectattr('version', 'defined') | list }}"
+  when: passenger_nginx_pinned_pkgs | length > 0
   notify: Restart nginx
 
 - name: Install the other packages
   ansible.builtin.apt:
-    name: "{{ unpinned | map(attribute='name') | list }}"
+    name: "{{ passenger_nginx_unpinned_pkgs | map(attribute='name') | list }}"
     state: '{{ passenger_nginx_pkg_state }}'
     fail_on_autoremove: true
-    update_cache: true
-    cache_valid_time: '{{ 0 if passenger_nginx_repository is changed else 3600 }}'
   vars:
-    unpinned: "{{ passenger_nginx_apt_pkgs | selectattr('version', 'undefined') | list }}"
-  when: unpinned | length > 0
+    passenger_nginx_unpinned_pkgs: "{{ passenger_nginx_apt_pkgs | flatten(levels=1) | selectattr('version', 'undefined') | list }}"
+  when: passenger_nginx_unpinned_pkgs | length > 0
   notify: Restart nginx

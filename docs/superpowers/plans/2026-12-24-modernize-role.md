@@ -67,10 +67,11 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   `nginx -t` exits 0 and that systemd reports Nginx as `active` and `enabled`. Then it creates
   `/srv/app/public` with its parents, writes `/srv/app/config.ru` (answers 200 with the text
   `hello from passenger`) and `/etc/nginx/sites-enabled/app` (port 8080, root `/srv/app/public`,
-  `passenger_enabled on;`), deletes `/etc/nginx/passenger.conf`, and applies the role with its
-  defaults. It never restarts Nginx itself, so the site answers only if the role wrote that file
+  `passenger_enabled on;`), deletes `/etc/nginx/passenger.conf` and apt's lists of the Passenger
+  repository, and applies the role with its defaults. It never restarts Nginx itself, so the site answers only if the role wrote that file
   again and its handler restarted Nginx. It installs `logrotate`, which a server has and the image
   lacks, and asserts:
+  - `apt-cache policy passenger` names the Passenger repository again
   - `GET http://127.0.0.1:8080/` gives 200, the text, and an `X-Powered-By` header that contains
     `Phusion Passenger`
   - `logrotate -d /etc/logrotate.d/nginx` exits 0 and prints no line starting with `error:` or with
@@ -84,7 +85,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
     `nginx-doc` pinned to the installed version of `nginx-common` (same source package, so the same
     version) and the three default packages unpinned; `passenger_nginx_passenger_config` with the
     three defaults plus `passenger_friendly_error_pages off;`; `passenger_nginx_custom_directories`
-    with `/srv/private` (no mode) and `/srv/shared` (mode `0750`), both `root`:`root`
+    with `/srv/private` (no mode) and `/srv/shared` (mode `0750`), both `root`:`root`; both lists
+    hold a nested list
   - `tasks`: one task that always changes and notifies `restart_nginx`; then a block that includes
     the role's `package` tasks with `passenger_nginx_apt_pkgs` set to `nginx-doc` at version `0`,
     whose `rescue` keeps the failure message
@@ -150,24 +152,18 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
 - [ ] **Step 2: `tasks/package.yml`,** in this order:
   1. `apt`: `passenger_nginx_apt_https`, present, cache at most 3600 seconds old
   2. `deb822_repository`: `name: passenger`, `types: deb`, the three repository variables,
-     `signed_by: "{{ passenger_nginx_apt_key_url }}"`, `install_python_debian: true`, registered as
-     `passenger_nginx_repository`
-  3. `apt`: pinned packages as one list of `name=version`, present
-  4. `apt`: the other packages as one list, state `passenger_nginx_pkg_state`
+     `signed_by: "{{ passenger_nginx_apt_key_url }}"`, `install_python_debian: true`
+  3. `apt`: refresh the package lists, `changed_when: false` (decision 3 in the spec)
+  4. `apt`: pinned packages as one list of `name=version`, present
+  5. `apt`: the other packages as one list, state `passenger_nginx_pkg_state`
 
-  Tasks 3 and 4 set `fail_on_autoremove: true`, `update_cache: true` and
-  `cache_valid_time: "{{ 0 if passenger_nginx_repository is changed else 3600 }}"`, notify
-  `Restart nginx`, and are skipped when their list is empty. The pinned list, which the interface
-  does not determine:
-
-  ```yaml
-  name: "{{ pinned | map(attribute='name') | zip(pinned | map(attribute='version')) | map('join', '=') | list }}"
-  vars:
-    pinned: "{{ passenger_nginx_apt_pkgs | selectattr('version', 'defined') | list }}"
-  ```
+  Tasks 4 and 5 set `fail_on_autoremove: true`, notify `Restart nginx`, and are skipped when their
+  list is empty. Each builds its list from `passenger_nginx_apt_pkgs | flatten(levels=1)`, as
+  `with_items` did, in a task variable: `passenger_nginx_pinned_pkgs` for the packages with a
+  `version`, `passenger_nginx_unpinned_pkgs` for the others.
 
 - [ ] **Step 3: `tasks/configuration.yml`.** The four tasks stay, with full module names, mode
-  `'0644'` and `loop`. Custom directories get `mode: "{{ item.mode | default(omit) }}"`. New, before
+  `'0644'` and `loop` over the list with `flatten(levels=1)`. Custom directories get `mode: "{{ item.mode | default(omit) }}"`. New, before
   the templates: delete `/etc/nginx/conf.d/mod-http-passenger.conf`, notifying `Restart nginx`.
 
 - [ ] **Step 4: The rest.**
@@ -208,6 +204,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   | `mode` on custom directories, removed | snapshot | `/srv/shared` |
   | the pinned-packages task | snapshot | `nginx-doc` installed |
   | the version in the pinned list | snapshot | version `0` refused |
+  | the refresh of the package lists, removed or limited to once an hour | snapshot | `apt-cache policy` |
+  | `flatten` on the packages, and on the custom directories | snapshot | `tests/settings.yml` |
 
   Result: all 17 were caught where the table says. Two needed a second try. The first logrotate
   check missed the misspelling, because logrotate reports it as a warning and exits 0; it is
