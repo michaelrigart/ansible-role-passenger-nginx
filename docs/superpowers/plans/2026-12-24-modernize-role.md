@@ -165,7 +165,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
 - [x] **Step 3: `tasks/configuration.yml`.** The four tasks stay, with full module names, mode
   `'0644'` and `loop` over the list with `flatten(levels=1)`. Custom directories get
   `mode: "{{ item.mode | default(omit) }}"`. New, before the templates: delete
-  `/etc/nginx/conf.d/mod-http-passenger.conf`, notifying `Restart nginx`.
+  `/etc/nginx/conf.d/mod-http-passenger.conf`, notifying `Restart nginx`. The custom directories come
+  first: if one fails, no changed configuration is left behind without its restart.
 
 - [x] **Step 4: The rest.**
   - `tasks/main.yml`: two named `import_tasks` with the tags `package` and `configuration`, then the
