@@ -31,7 +31,8 @@ container and reaches it over SSH.
 
 Non-default input, one line each. All five are pinned in `tests/settings.yml` (Task 1).
 
-1. Packages pinned with `version`: the run installs them and a mix with unpinned ones works.
+1. Packages pinned with `version`, mixed with unpinned ones: the pinned version is installed, and a
+   version that does not exist fails the run.
 2. A custom directory that exists with mode `0700` and is listed without `mode`: stays `0700`.
 3. A custom directory listed with `mode`: gets that mode.
 4. A playbook that notifies the old handler name `restart_nginx`: still works.
@@ -62,27 +63,31 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   `role: "{{ playbook_dir | dirname }}"`, so it works in a checkout of any name.
   `tests/requirements.txt` pins the two Python packages. `.gitignore` gains `.ansible/`.
 
-- [ ] **Step 3: `tests/verify.yml`.** One play on `all`. It installs `ruby-rack`, writes
+- [ ] **Step 3: `tests/verify.yml`.** One play on `all`. Before it changes anything it asserts that
+  `nginx -t` exits 0, `systemctl is-active nginx` prints `active` and `systemctl is-enabled nginx`
+  prints `enabled`. Then it installs `ruby-rack`, creates `/srv/app/public` with its parents, writes
   `/srv/app/config.ru` (answers 200 with the text `hello from passenger`) and
   `/etc/nginx/sites-enabled/app` (port 8080, root `/srv/app/public`, `passenger_enabled on;`),
   restarts Nginx, and asserts:
-  - `nginx -t` exits 0
-  - `systemctl is-active nginx` prints `active`, `systemctl is-enabled nginx` prints `enabled`
   - `GET http://127.0.0.1:8080/` gives 200, the text, and an `X-Powered-By` header that contains
     `Phusion Passenger`
   - `logrotate -d /etc/logrotate.d/nginx` exits 0 and prints no line starting with `error:`
   - `passenger-config reopen-logs` exits 0
 
 - [ ] **Step 4: `tests/settings.yml`.** One play on `all` that covers the Review Focus:
-  - `pre_tasks`: `package_facts`; create `/srv/private` with mode `0700`
+  - `pre_tasks`: `package_facts`; assert `nginx-doc` is not installed; create `/srv/private` with
+    mode `0700`
   - role variables: `passenger_nginx_service_state: stopped`; `passenger_nginx_apt_pkgs` with
-    `nginx-extras` and `libnginx-mod-http-passenger` pinned to the installed version and `passenger`
-    unpinned; `passenger_nginx_passenger_config` with the three defaults plus
+    `nginx-doc` pinned to the installed version of `nginx-common` (same source package, so the same
+    version) and the three default packages unpinned; `passenger_nginx_passenger_config` with the three defaults plus
     `passenger_friendly_error_pages off;`; `passenger_nginx_custom_directories` with `/srv/private`
     (no mode) and `/srv/shared` (mode `0750`), both `root`:`root`
-  - `tasks`: one task that always changes and notifies `restart_nginx`
-  - `post_tasks`, which run after the handlers: assert `/srv/private` is `0700`, `/srv/shared` is
-    `0750`, and `systemctl is-active nginx` prints `inactive`
+  - `tasks`: one task that always changes and notifies `restart_nginx`; then a block that includes
+    the role's `package` tasks with `passenger_nginx_apt_pkgs` set to `nginx-doc` at version `0`,
+    whose `rescue` records that the run was refused
+  - `post_tasks`, which run after the handlers: assert `nginx-doc` is installed at the pinned
+    version, version `0` was refused, `/srv/private` is `0700`, `/srv/shared` is `0750`, and
+    `systemctl is-active nginx` prints `inactive`
 
 - [ ] **Step 5: `tests/check.sh`.** Bash with `set -euo pipefail`. It exports
   `ANSIBLE_HOST_KEY_CHECKING=False`, `ANSIBLE_PIPELINING=True` and
@@ -172,22 +177,35 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   `ansible-lint --profile production`: both exit 0, no deprecation warning.
 
 - [ ] **Step 6: See each check fail once.** Undo one thing at a time in a throwaway copy of the
-  checkout, on one system, and restore it:
+  checkout, on one system. "Fresh" needs a new container; the others may reuse one where the role
+  has run. Record for each what failed and its message.
 
-  | Undone | Must fail at |
-  |---|---|
-  | `libnginx-mod-http-passenger` in the defaults | first run or `nginx -t` |
-  | the `modules-enabled` include | first run or `nginx -t` |
-  | deleting the package's file | first run or `nginx -t` |
-  | `passenger_instance_registry_dir` | `reopen-logs`; if it passes, record that and why |
-  | `when` on the handler | `tests/settings.yml`, Nginx not `inactive` |
-  | `listen` on the handler | `tests/settings.yml`, handler not found |
-  | `default(omit)` changed to `default('0755')` | `tests/settings.yml`, `/srv/private` |
+  | Undone | Start | Must fail at |
+  |---|---|---|
+  | `libnginx-mod-http-passenger` in the defaults | fresh | first run or `nginx -t` |
+  | the `modules-enabled` include | fresh | first run or `nginx -t` |
+  | deleting the package's file | fresh | first run or `nginx -t` |
+  | `ansible_facts[...]` in `repo_suite`, written as a bare `ansible_distribution_release` | reuse | deprecation warning |
+  | a fixed `passenger.conf`, by adding `# {{ now() }}` to its template | reuse | second run, `changed=0` |
+  | `passenger_nginx_service_state`, set to `stopped` in the defaults | reuse | `is-active` |
+  | `passenger_nginx_service_enabled`, set to `false` | fresh | `is-enabled` |
+  | `passenger_ruby`, set to `/bin/false` | reuse | the Rack response |
+  | `daily` in the logrotate options, misspelled | reuse | `logrotate -d` |
+  | `passenger_instance_registry_dir`, set to `/srv` | reuse | `reopen-logs` |
+  | `when` on the handler | reuse | Nginx not `inactive` |
+  | `listen` on the handler | reuse | handler not found |
+  | `default(omit)`, changed to `default('0755')` | reuse | `/srv/private` |
+  | `mode` on custom directories, removed | reuse | `/srv/shared` |
+  | the pinned-packages task | reuse | `nginx-doc` installed |
+  | the version in the pinned list | reuse | version `0` refused |
 
 - [ ] **Step 7: Check the refusal to remove packages, by hand on Debian 13.** In a container where
-  the role has run, ask apt for the older `nginx-extras` build that Debian still offers, with
-  `--simulate --allow-downgrades`, once without and once with `--no-remove`. Expected: without, apt
-  lists the Passenger module for removal; with, it stops with an error.
+  the role has run:
+  1. Run the role with `nginx-extras` pinned to the older build that Debian still offers
+     (`apt-cache madison nginx-extras`). It must fail, and the `apt-get` command in its error message
+     must contain `--no-remove`. Without `fail_on_autoremove` in the role, it must not.
+  2. Ask apt for that build directly with `--simulate --allow-downgrades`, once without and once with
+     `--no-remove`. Without, apt lists the Passenger module for removal; with, it stops.
 
 - [ ] **Step 8: Commit.** `Make the role work on Ubuntu 24.04 and Debian 13`
 
