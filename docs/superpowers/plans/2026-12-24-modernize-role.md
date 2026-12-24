@@ -109,6 +109,7 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   docker run -d --name pn-<name> --cgroupns=private --security-opt writable-cgroups=true \
     --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 127.0.0.1:<port>:22 passenger-nginx-test:<name>
   docker cp <key>.pub pn-<name>:/root/.ssh/authorized_keys
+  docker exec pn-<name> chown root:root /root/.ssh/authorized_keys
   tests/check.sh <port> <key>
   ```
 
