@@ -18,7 +18,7 @@ play() {
   "$tests/strict.sh" ansible-playbook "${target[@]}" "$tests/$1"
 }
 
-ansible all "${target[@]}" -m ansible.builtin.wait_for_connection -a timeout=60
+"$tests/strict.sh" ansible all "${target[@]}" -m ansible.builtin.wait_for_connection -a timeout=60
 
 play test.yml
 

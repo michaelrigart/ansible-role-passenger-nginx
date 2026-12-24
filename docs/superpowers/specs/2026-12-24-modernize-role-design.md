@@ -174,11 +174,13 @@ Nginx build that the module does not accept.
      needs the same change.
    - To reverse: move the line back in `defaults/main.yml` and drop the README row. The install test
      then fails.
-2. **"No deprecation warning" means Ansible's own.**
+2. **One upstream deprecation message is silenced by name; every other one fails CI.**
    - What came up: ansible-core 2.21.7 itself makes Python print
      `CryptographyDeprecationWarning: DSA is deprecated` on every command, also for an empty
-     playbook. Nothing in the role causes it or can fix it.
-   - Options: count only what Ansible reports (`[DEPRECATION WARNING]`, `[DEPRECATED]`); hide the
-     message; or pin an older `cryptography`, a dependency the mandate does not name.
-   - Taken: count only what Ansible reports, and leave the message visible.
-   - To reverse: add a `cryptography` pin to `tests/requirements.txt`.
+     playbook. Nothing in the role causes it. Left alone, done-when 2 cannot be met.
+   - Options: silence exactly this message; ignore all warnings that are not Ansible's own; or pin
+     an older `cryptography`, a dependency the mandate does not name.
+   - Taken: `tests/strict.sh` sets `PYTHONWARNINGS='ignore:DSA is deprecated'`, and fails on
+     `[DEPRECATION WARNING]`, `[DEPRECATED]` and any other Python `DeprecationWarning`.
+   - To reverse: delete that line from `tests/strict.sh`. CI then fails until ansible-core or
+     `cryptography` changes.

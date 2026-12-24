@@ -102,7 +102,8 @@ Non-default input, one line each. All five are pinned in `tests/settings.yml` (T
   4. `tests/settings.yml`
 
   Each run goes through `tests/strict.sh <command>`, which fails when the command's output contains
-  `[DEPRECATION WARNING]` or `[DEPRECATED]`. The `lint` job of Task 3 uses the same script.
+  `[DEPRECATION WARNING]`, `[DEPRECATED]` or `DeprecationWarning`. It silences one message by its
+  text, `DSA is deprecated` (spec, decision 2). The `lint` job of Task 3 uses the same script.
 
 - [ ] **Step 6: See it fail.** For each system, with a key made by `ssh-keygen` in the scratchpad:
 
