@@ -65,10 +65,12 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
   exits non-zero.
 - [ ] **Step 3:** With stand-ins for `docker`, `ansible` and `ansible-playbook` first on the `PATH`, so
   without a container:
-  - all succeed and report `changed=0`: `PASS`, exit 0;
-  - `ansible-playbook` always reports `changed=1`: `FAIL: the second run changed something`, exit 1;
+  - the first run reports `changed=1` and the second `changed=0`: `PASS`, exit 0;
+  - the first reports `changed=0` and the second `changed=1`: `FAIL: the second run changed something`,
+    exit 1;
   - `ansible` prints `[DEPRECATION WARNING]: x` and exits 0: `FAIL: a deprecation warning`, exit 1;
-  - `ansible-playbook` fails: non-zero.
+  - `ansible-playbook` fails for one playbook, tried for `test.yml`, `verify.yml` and `settings.yml` in
+    turn: non-zero, without `PASS`.
   Each time the script asked `docker` to remove the container and the image, and its folder is gone.
 - [ ] **Step 4:** Commit: `Start the role's tests with one script`
 
@@ -86,19 +88,22 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
 - [ ] **Step 4:** Galaxy's importer 0.4.45, in scratch, loads the role without an error. `MichaelRigart.`
   appears nowhere in `README.md`, `meta` or `tests`. `tests/lint.sh` passes.
 - [ ] **Step 5:** Commit: `Publish under the michaelrigart namespace`
+- [ ] **Step 6:** Right before Codex's review, compare the copied files with aliases again. If they
+  changed, copy them again first.
 
 ## Task 4: On GitHub
 
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
-- [ ] **Step 1:** Compare the copied files with aliases again right before Codex's review.
-- [ ] **Step 2:** Push the branch and open the PR with the table below, on hold until aliases `v1.0.0` is
+- [ ] **Step 1:** Push the branch and open the PR with the table below, on hold until aliases `v1.0.0` is
   published. `lint`, both `role` jobs and `ci` are green; `publish` is skipped. This is the only run of
   the role tests, and the PR says so.
-- [ ] **Step 3:** Push one commit that expects mode `0700` instead of `0750` for `/srv/shared` in the last
-  check of `tests/settings.yml`. Both `role` jobs and `ci` must turn red, not skipped. Then put the branch
-  back on the reviewed head with `--force-with-lease`, and wait for green.
-- [ ] **Step 4:** The hold ends when the `publish` job of `v1.0.0` in aliases is green and the copied files
+- [ ] **Step 2:** Push one commit that expects mode `0700` instead of `0750` for `/srv/shared` in the last
+  check of `tests/settings.yml`. Both `role` jobs and `ci` must turn red, not skipped, and the log of each
+  `role` job must name `shared.stat.mode == '0700'` as the failed assertion. A job that fails for another
+  reason proves nothing and runs again. Then put the branch back on the reviewed head with
+  `--force-with-lease`, and wait for green.
+- [ ] **Step 3:** The hold ends when the `publish` job of `v1.0.0` in aliases is green and the copied files
   still equal those on its `main`.
 
 ## Old and new
