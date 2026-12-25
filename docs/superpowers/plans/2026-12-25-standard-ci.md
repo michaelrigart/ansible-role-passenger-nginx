@@ -8,7 +8,7 @@
 **Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, step 6
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 ## What is special here
 
@@ -39,11 +39,11 @@ in `michaelrigart/ansible-role-aliases`, step 6
 
 **Files:** create `tests/lint.sh`; modify `.ansible-lint`, `tests/requirements.txt`
 
-- [ ] **Step 1:** Copy `tests/lint.sh` and `.ansible-lint` from aliases, add the `skip_list`, and pin
+- [x] **Step 1:** Copy `tests/lint.sh` and `.ansible-lint` from aliases, add the `skip_list`, and pin
   `cryptography`.
-- [ ] **Step 2:** `tests/lint.sh` exits 0. With an unknown play key in `tests/verify.yml`, which today's
+- [x] **Step 2:** `tests/lint.sh` exits 0. With an unknown play key in `tests/verify.yml`, which today's
   syntax check does not read, it exits non-zero. Restore it.
-- [ ] **Step 3:** Commit: `Lint every test playbook with the shared settings`
+- [x] **Step 3:** Commit: `Lint every test playbook with the shared settings`
 
 ## Task 2: One entry point for the tests
 
@@ -54,16 +54,16 @@ in `michaelrigart/ansible-role-aliases`, step 6
 **Interfaces:** `tests/run.sh <image>`, on the host, exits 0 only when every check passes in a fresh
 container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Write it from the workflow's "Start a server" step and `tests/check.sh`:
+- [x] **Step 1:** Write it from the workflow's "Start a server" step and `tests/check.sh`:
   - the key, the log and SSH's `known_hosts` go in one temporary folder; the container and the image are
     both named `passenger-nginx-test-<process id>`; all of it is removed on exit, also after a failure;
   - Docker picks the free port, so two runs on one machine do not collide;
   - then as today: wait for the connection, `test.yml`, `test.yml` again with `changed=0`, `verify.yml`,
     `settings.yml`. The output of each is searched with the pattern of `tests/lint.sh`, with
     `ANSIBLE_DEPRECATION_WARNINGS=true`; a match prints `FAIL: a deprecation warning` and exits 1.
-- [ ] **Step 2:** `bash -n` and `shellcheck` accept it. Without an argument it prints the usage line and
+- [x] **Step 2:** `bash -n` and `shellcheck` accept it. Without an argument it prints the usage line and
   exits non-zero.
-- [ ] **Step 3:** With stand-ins for `docker`, `ansible` and `ansible-playbook` first on the `PATH`, so
+- [x] **Step 3:** With stand-ins for `docker`, `ansible` and `ansible-playbook` first on the `PATH`, so
   without a container:
   - the first run reports `changed=1` and the second `changed=0`: `PASS`, exit 0;
   - the first reports `changed=0` and the second `changed=1`: `FAIL: the second run changed something`,
@@ -72,7 +72,7 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
   - `ansible-playbook` fails for one playbook, tried for `test.yml`, `verify.yml` and `settings.yml` in
     turn: non-zero, without `PASS`.
   Each time the script asked `docker` to remove the container and the image, and its folder is gone.
-- [ ] **Step 4:** Commit: `Start the role's tests with one script`
+- [x] **Step 4:** Commit: `Start the role's tests with one script`
 
 ## Task 3: Workflow, metadata and README
 
@@ -80,15 +80,15 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
 
 **Files:** modify `.github/workflows/ci.yml`, `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Copy `ci.yml` from aliases. Its image list is already this role's. Compare the three
+- [x] **Step 1:** Copy `ci.yml` from aliases. Its image list is already this role's. Compare the three
   copied files with aliases by `git hash-object`.
-- [ ] **Step 2:** Commit: `Run the standard CI and publish from a version tag`
-- [ ] **Step 3:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, use
+- [x] **Step 2:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 3:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, use
   `michaelrigart.passenger-nginx` in the README's example, and describe `tests/run.sh` under Tests.
-- [ ] **Step 4:** Galaxy's importer 0.4.45, in scratch, loads the role without an error. `MichaelRigart.`
+- [x] **Step 4:** Galaxy's importer 0.4.45, in scratch, loads the role without an error. `MichaelRigart.`
   appears nowhere in `README.md`, `meta` or `tests`. `tests/lint.sh` passes.
-- [ ] **Step 5:** Commit: `Publish under the michaelrigart namespace`
-- [ ] **Step 6:** Right before Codex's review, compare the copied files with aliases again. If they
+- [x] **Step 5:** Commit: `Publish under the michaelrigart namespace`
+- [x] **Step 6:** Right before Codex's review, compare the copied files with aliases again. If they
   changed, copy them again first.
 
 ## Task 4: On GitHub
