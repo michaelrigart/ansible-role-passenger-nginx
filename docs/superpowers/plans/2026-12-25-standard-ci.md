@@ -30,6 +30,8 @@ in `michaelrigart/ansible-role-aliases`, step 6
 - `tasks`, `handlers`, `templates` and `defaults` do not change, nor the playbooks and `Dockerfile` in
   `tests/`.
 - No comments in code. Nothing in this plan pushes a tag.
+- The role tests run on GitHub only, on the pull request. On this machine only checks without a container
+  run: `tests/lint.sh`, shell syntax, metadata and the script's own failure paths.
 
 ## Task 1: Lint
 
@@ -59,14 +61,15 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
   - then as today: wait for the connection, `test.yml`, `test.yml` again with `changed=0`, `verify.yml`,
     `settings.yml`. The output of each is searched with the pattern of `tests/lint.sh`, with
     `ANSIBLE_DEPRECATION_WARNINGS=true`; a match prints `FAIL: a deprecation warning` and exits 1.
-- [ ] **Step 2:** Run it for `ubuntu:24.04` and then `debian:13`: both end with `PASS`, exit 0.
-- [ ] **Step 3:** It must exit non-zero, and leave no container, image or folder behind, for each of:
-  - no argument: the usage line;
-  - mode `0700` instead of `0750` for `/srv/shared` in the last check of `settings.yml`;
-  - a task in `test.yml` that always reports a change: `FAIL: the second run changed something`;
-  - a stand-in `ansible` first on the `PATH` that prints `[DEPRECATION WARNING]: x` and exits 0:
-    `FAIL: a deprecation warning`.
-  Restore each.
+- [ ] **Step 2:** `bash -n` and `shellcheck` accept it. Without an argument it prints the usage line and
+  exits non-zero.
+- [ ] **Step 3:** With stand-ins for `docker`, `ansible` and `ansible-playbook` first on the `PATH`, so
+  without a container:
+  - all succeed and report `changed=0`: `PASS`, exit 0;
+  - `ansible-playbook` always reports `changed=1`: `FAIL: the second run changed something`, exit 1;
+  - `ansible` prints `[DEPRECATION WARNING]: x` and exits 0: `FAIL: a deprecation warning`, exit 1;
+  - `ansible-playbook` fails: non-zero.
+  Each time the script asked `docker` to remove the container and the image, and its folder is gone.
 - [ ] **Step 4:** Commit: `Start the role's tests with one script`
 
 ## Task 3: Workflow, metadata and README
@@ -90,8 +93,12 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
 
 - [ ] **Step 1:** Compare the copied files with aliases again right before Codex's review.
 - [ ] **Step 2:** Push the branch and open the PR with the table below, on hold until aliases `v1.0.0` is
-  published. `lint`, both `role` jobs and `ci` are green; `publish` is skipped.
-- [ ] **Step 3:** The hold ends when the `publish` job of `v1.0.0` in aliases is green and the copied files
+  published. `lint`, both `role` jobs and `ci` are green; `publish` is skipped. This is the only run of
+  the role tests, and the PR says so.
+- [ ] **Step 3:** Push one commit that expects mode `0700` instead of `0750` for `/srv/shared` in the last
+  check of `tests/settings.yml`. Both `role` jobs and `ci` must turn red, not skipped. Then put the branch
+  back on the reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 4:** The hold ends when the `publish` job of `v1.0.0` in aliases is green and the copied files
   still equal those on its `main`.
 
 ## Old and new
