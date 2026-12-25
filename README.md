@@ -41,7 +41,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-    - role: MichaelRigart.passenger-nginx
+    - role: michaelrigart.passenger-nginx
       become: true
 ```
 
@@ -88,9 +88,11 @@ key from apt's trusted keys.
 Tests
 -----
 
-`tests/check.sh` installs the role on a server over SSH, checks that Passenger answers a request,
-and applies the role again with other settings. It needs a new server each time. CI runs it on both
-systems for every pull request; `.github/workflows/ci.yml` shows how to start a server in Docker.
+`tests/run.sh <image>` starts a new server in Docker, installs the role on it over SSH, checks that
+Passenger answers a request, and applies the role again with other settings. The image is
+`ubuntu:24.04` or `debian:13`. `tests/lint.sh` checks the playbooks and lints the role. Both need the
+packages in `tests/requirements.txt`. CI runs them on every pull request, on `main` and on version
+tags. A tag such as `v1.0.0` then publishes the role on Ansible Galaxy.
 
 License
 -------

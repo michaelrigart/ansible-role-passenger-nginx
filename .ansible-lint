@@ -1,4 +1,6 @@
 ---
 profile: production
+strict: true
+offline: true
 skip_list:
   - role-name
